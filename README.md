@@ -42,8 +42,9 @@ tables and owns only its own table. See [planner/README.md](planner/README.md).
 
 1. Stagger summer leave, or cap concurrent vacation per shop, using the forecast to check each plan before approval.
 2. Review Paint night-shift patterns and return-to-work conversations, together with the works council.
-3. Start Battery hiring earlier and look at onboarding: new hires without onboarding training left within 90 days
-   more often (18.2% vs 14.0%). Only 99 hires had no onboarding, so this needs confirming before acting on it.
+3. Start Battery hiring earlier, and keep tracking onboarding: new hires without onboarding training left within
+   90 days more often (18.2% vs 14.0%), but only 99 hires skipped it and the 95% intervals overlap (11.8-26.9% vs
+   11.5-17.0%), so the data cannot prove the effect yet.
 
 ## How it works
 

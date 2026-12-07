@@ -76,7 +76,11 @@ SELECT shop,
                                                                                 AS early_attrition_rate,
        ROUND(COUNT(*) FILTER (WHERE termination_date < hire_date + 90 AND NOT onboarding_training_completed)::numeric
              / NULLIF(COUNT(*) FILTER (WHERE NOT onboarding_training_completed), 0), 4)
-                                                                                AS rate_without_onboarding
+                                                                                AS rate_without_onboarding,
+       -- counts behind the onboarding comparison, so the dashboard can show how uncertain it is
+       COUNT(*) FILTER (WHERE NOT onboarding_training_completed)                AS hires_without_onboarding,
+       COUNT(*) FILTER (WHERE NOT onboarding_training_completed
+                          AND termination_date < hire_date + 90)                AS left_without_onboarding
 FROM staging.employees
 WHERE hire_date >= date '2025-01-01'
   AND hire_date <  date '2025-10-01'          -- only hires with a full 90 days to observe

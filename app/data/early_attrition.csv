@@ -1,6 +1,6 @@
-shop,hires_2025,left_within_90_days,early_attrition_rate,rate_without_onboarding
-Battery,114,12,0.1053,0.1667
-Body,151,15,0.0993,0.0870
-General Assembly,237,41,0.1730,0.1935
-Logistics,105,17,0.1619,0.2941
-Paint,98,18,0.1837,0.2000
+shop,hires_2025,left_within_90_days,early_attrition_rate,rate_without_onboarding,hires_without_onboarding,left_without_onboarding
+Battery,114,12,0.1053,0.1667,18,3
+Body,151,15,0.0993,0.0870,23,2
+General Assembly,237,41,0.1730,0.1935,31,6
+Logistics,105,17,0.1619,0.2941,17,5
+Paint,98,18,0.1837,0.2000,10,2

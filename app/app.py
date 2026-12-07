@@ -5,6 +5,7 @@ app/data/ by `python3 -m pipeline.export`, so it needs no database and shows no 
 
 Run locally:  streamlit run app/app.py
 """
+import math
 from pathlib import Path
 
 import altair as alt
@@ -31,6 +32,15 @@ time_to_hire = load("time_to_hire")
 alerts = load("absence_alerts", ["week_start"])
 forecast = load("staffing_forecast", ["origin_week", "target_week"])
 evaluation = load("model_evaluation")
+
+
+def wilson(k, n, z=1.96):
+    """95% confidence interval for a share k/n (Wilson method: reliable for small groups)."""
+    p = k / n
+    d = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return centre - half, centre + half
 
 
 def ev(component, method, metric):
@@ -179,6 +189,30 @@ with tab_people:
             x=alt.X("days:Q", title="Days"), y=alt.Y("shop:N", sort=SHOP_ORDER, title=None),
             color=alt.Color("measure:N", title=None), yOffset="measure:N").properties(height=240),
             width="stretch")
+
+    st.markdown("**Training effectiveness: does onboarding reduce early leaving?**")
+    n_without = int(attrition.hires_without_onboarding.sum())
+    k_without = int(attrition.left_without_onboarding.sum())
+    n_with = int(attrition.hires_2025.sum()) - n_without
+    k_with = int(attrition.left_within_90_days.sum()) - k_without
+    rows = []
+    for label, k, n in [("With onboarding", k_with, n_with), ("Without onboarding", k_without, n_without)]:
+        low, high = wilson(k, n)
+        rows.append({"group": f"{label} ({n} hires)", "rate": k / n, "low": low, "high": high})
+    onb = pd.DataFrame(rows)
+    bars = alt.Chart(onb).mark_bar(size=34, opacity=0.8).encode(
+        y=alt.Y("group:N", title=None, axis=alt.Axis(labelLimit=300)),
+        x=alt.X("rate:Q", axis=alt.Axis(format="%"), title="Left within 90 days (95% interval)"),
+        tooltip=["group", alt.Tooltip("rate:Q", format=".1%"),
+                 alt.Tooltip("low:Q", format=".1%"), alt.Tooltip("high:Q", format=".1%")])
+    whiskers = alt.Chart(onb).mark_rule(color="black", strokeWidth=2).encode(y="group:N", x="low:Q", x2="high:Q")
+    st.altair_chart((bars + whiskers).properties(height=150), width="stretch")
+    overlap = rows[0]["high"] >= rows[1]["low"]
+    st.caption(
+        f"{rows[1]['rate']:.1%} of new hires without onboarding left within 90 days, against {rows[0]['rate']:.1%} with it. "
+        + ("The intervals overlap, so this data cannot yet show that onboarding makes a difference: only "
+           f"{n_without} hires skipped it. Worth tracking over more hiring waves before changing the programme."
+           if overlap else "The intervals do not overlap: the difference is unlikely to be chance."))
 
     st.markdown("**Monthly headcount by shop**")
     st.altair_chart(alt.Chart(headcount).mark_area().encode(
