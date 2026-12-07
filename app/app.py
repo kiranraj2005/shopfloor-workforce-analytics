@@ -19,8 +19,14 @@ st.set_page_config(page_title="Shopfloor Workforce Pulse", layout="wide")
 
 
 @st.cache_data
+def _read_csv(path, modified, dates):
+    """Cached by file path AND modification time: new data after a push is picked up, not an old cached copy."""
+    return pd.read_csv(path, parse_dates=list(dates))
+
+
 def load(name, dates=()):
-    return pd.read_csv(DATA / f"{name}.csv", parse_dates=list(dates))
+    path = DATA / f"{name}.csv"
+    return _read_csv(str(path), path.stat().st_mtime, tuple(dates))
 
 
 weekly = load("weekly_absence", ["week_start"])
