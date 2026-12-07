@@ -4,7 +4,7 @@ Workforce analytics for a **fictional** electric-vehicle plant: about 3,000 peop
 daily attendance, hiring and leavers. It goes from messy source data to cleaned SQL models, an absence early warning,
 an 8-week staffing forecast and a dashboard for HR and plant leadership.
 
-**Live dashboard:** _link added after deployment_
+**Live dashboard:** https://shopfloor-workforce-pulse.streamlit.app
 
 > **All data is synthetic.** A generator creates it with known patterns and known errors, written to
 > `ground_truth.json`. That makes it possible to **measure** whether each step finds what is really there,
