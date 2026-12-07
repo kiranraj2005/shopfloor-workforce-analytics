@@ -95,14 +95,14 @@ with tab_absence:
                             legend=alt.Legend(format=".0%")),
             tooltip=["shop", "shift", alt.Tooltip("absence_rate:Q", format=".1%")])
         text = heat.mark_text().encode(text=alt.Text("absence_rate:Q", format=".1%"), color=alt.value("black"))
-        st.altair_chart((heat + text).properties(height=260), use_container_width=True)
+        st.altair_chart((heat + text).properties(height=260), width="stretch")
     with right:
         st.markdown("**Absence rate by weekday**")
         st.altair_chart(alt.Chart(by_weekday).mark_bar().encode(
             x=alt.X("weekday_name:N", sort=["Mon", "Tue", "Wed", "Thu", "Fri"], title=None),
             y=alt.Y("absence_rate:Q", axis=alt.Axis(format="%"), title="Absence"),
             tooltip=[alt.Tooltip("absence_rate:Q", format=".1%")]).properties(height=260),
-            use_container_width=True)
+            width="stretch")
 
     st.markdown("**Weekly absence by shop and shift, with early-warning alerts**")
     shop = st.selectbox("Shop", SHOP_ORDER, index=SHOP_ORDER.index(alerts.shop.mode().iloc[0]))
@@ -116,7 +116,7 @@ with tab_absence:
         x="week_start:T", y="absence_rate:Q",
         tooltip=["shift", alt.Tooltip("absence_rate:Q", format=".1%"),
                  alt.Tooltip("expected_rate:Q", format=".1%", title="expected"), "z_score"])
-    st.altair_chart((lines + points).properties(height=320), use_container_width=True)
+    st.altair_chart((lines + points).properties(height=320), width="stretch")
 
     st.markdown("**All alerts** (absence far above what is normal for that shop and shift in that week)")
     show = alerts.sort_values("week_start").assign(
@@ -124,7 +124,7 @@ with tab_absence:
         absence=lambda d: (d.absence_rate * 100).round(1).astype(str) + "%",
         expected=lambda d: (d.expected_rate * 100).round(1).astype(str) + "%")
     st.dataframe(show[["week", "shop", "shift", "absence", "expected", "z_score"]],
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------ staffing
 with tab_staffing:
@@ -146,7 +146,7 @@ with tab_staffing:
                                                     range=["#1f77b4", "#ff7f0e", "#d62728"])),
         strokeDash=alt.condition(alt.datum.series == "required", alt.value([4, 4]), alt.value([0])),
         facet=alt.Facet("shop:N", columns=2, title=None)).properties(height=220)
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
 
     flagged = f[f.forecast < f.required]
     if len(flagged):
@@ -167,7 +167,7 @@ with tab_people:
             y=alt.Y("shop:N", sort="-x", title=None),
             tooltip=["hires_2025", "left_within_90_days",
                      alt.Tooltip("early_attrition_rate:Q", format=".1%")]).properties(height=240),
-            use_container_width=True)
+            width="stretch")
         st.caption("Small groups (around 100 hires per shop) make these rates noisy: "
                    "a difference of a few points can be chance.")
     with right:
@@ -178,12 +178,12 @@ with tab_people:
         st.altair_chart(alt.Chart(tth).mark_bar().encode(
             x=alt.X("days:Q", title="Days"), y=alt.Y("shop:N", sort=SHOP_ORDER, title=None),
             color=alt.Color("measure:N", title=None), yOffset="measure:N").properties(height=240),
-            use_container_width=True)
+            width="stretch")
 
     st.markdown("**Monthly headcount by shop**")
     st.altair_chart(alt.Chart(headcount).mark_area().encode(
         x=alt.X("month_start:T", title=None), y=alt.Y("headcount_end:Q", stack=True, title="Headcount"),
-        color=alt.Color("shop:N", sort=SHOP_ORDER)).properties(height=260), use_container_width=True)
+        color=alt.Color("shop:N", sort=SHOP_ORDER)).properties(height=260), width="stretch")
 
 # ------------------------------------------------------------------ methods
 with tab_method:
@@ -193,7 +193,7 @@ with tab_method:
     dq = evaluation[(evaluation.component == "data_quality") & evaluation.metric.isin(["planted", "found"])]
     dq = dq.pivot(index="method", columns="metric", values="value").astype(int).reset_index()
     dq = dq.rename(columns={"method": "error type"})
-    st.dataframe(dq[["error type", "planted", "found"]], hide_index=True, use_container_width=True)
+    st.dataframe(dq[["error type", "planted", "found"]], hide_index=True, width="stretch")
 
     st.markdown("**Early warning: planted absence spikes found**")
     rows = []
@@ -204,7 +204,7 @@ with tab_method:
                      "spikes found": f"{ev('early_warning', m, 'spikes_found'):.0f} of "
                                      f"{ev('early_warning', m, 'spikes_planted'):.0f}",
                      "false alarms": int(ev("early_warning", m, "false_alarms"))})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
     st.markdown("**Staffing forecast: backtest over 2025, 1-8 weeks ahead**")
     rows = []
@@ -216,7 +216,7 @@ with tab_method:
         rows.append({"method": label, "error (people/day/shop)": round(ev("staffing_forecast", m, "mae"), 1),
                      "understaffed weeks caught": f"{caught / total:.0%}",
                      "false alarms": int(ev("staffing_forecast", m, "false_alarms"))})
-    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
     st.markdown("""
 **Privacy by design.** Leadership tables hold aggregates only; a test fails if any of them carries an
