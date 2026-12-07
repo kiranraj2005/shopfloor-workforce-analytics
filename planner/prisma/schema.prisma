@@ -1,0 +1,25 @@
+// The planner owns ONE table, in its own Postgres schema ("planner", set in DATABASE_URL).
+// It only reads the analytics tables (marts.*) with SQL and never changes them.
+
+generator client {
+    provider = "prisma-client-js"
+    output   = "../generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model VacationRequest {
+    id          Int      @id @default(autoincrement())
+    shop        String
+    weekStart   DateTime @db.Date
+    people      Int
+    status      String   // "approved" or "declined"
+    spareBefore Int      // spare capacity the decision was based on
+    createdAt   DateTime @default(now())
+
+    @@index([shop, weekStart])
+    @@map("vacation_requests")
+}

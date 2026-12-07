@@ -43,3 +43,24 @@ jobs:
         run: |
           python -m pipeline.export
           git diff --exit-code app/data
+
+  planner:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: planner
+    env:
+      DATABASE_URL: postgresql://shopfloor:shopfloor@localhost:5433/shopfloor?schema=planner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: planner/package-lock.json
+      - name: Install (also generates the Prisma client)
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test

@@ -18,6 +18,15 @@ an 8-week staffing forecast and a dashboard for HR and plant leadership.
 | Absence early warning | **8 of 8** planted absence spikes found with **0 false alarms**. A fixed 10% threshold also finds all 8, but with 49 false alarms |
 | Staffing forecast (1-8 weeks ahead) | Error of **4.5 people per day per shop**, against 27.1 when assuming "next weeks look like this week" (−83%). **94%** of understaffed weeks flagged in advance |
 
+## Vacation capacity planner
+
+The forecast is also used in a small internal tool in [`planner/`](planner/), built with **TypeScript, React
+(Next.js), tRPC, Prisma and PostgreSQL**. HR picks a shop and week, enters how many people asked for leave, and the
+tool approves or declines based on the remaining capacity, recording every decision. It reads the forecast
+tables and owns only its own table. See [planner/README.md](planner/README.md).
+
+![Vacation capacity planner](planner/docs/planner.png)
+
 ## Memo for HR and plant leadership
 
 **Findings**
@@ -114,9 +123,11 @@ sql/         raw, staging and marts layers
 pipeline/    loading, building, reconciliation, export
 analysis/    early warning and staffing forecast, each with its evaluation
 app/         Streamlit dashboard and its exported data
+planner/     vacation capacity planner (TypeScript, Next.js, tRPC, Prisma)
 tests/       data-quality, method and dashboard tests
 ```
 
 ## Tech stack
 
 Python (pandas, NumPy), PostgreSQL, SQL, Docker Compose, Streamlit, Altair, pytest, GitHub Actions.
+Planner: TypeScript, React, Next.js, tRPC, Prisma, Tailwind, Vitest.
