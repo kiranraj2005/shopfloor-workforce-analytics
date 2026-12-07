@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shopfloor
+          POSTGRES_PASSWORD: shopfloor
+          POSTGRES_DB: shopfloor
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U shopfloor -d shopfloor"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://shopfloor:shopfloor@localhost:5433/shopfloor
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Generate synthetic data
+        run: python -m generator.generate
+      - name: Load raw layer
+        run: python -m pipeline.load_raw
+      - name: Build staging and marts, reconcile planted errors
+        run: python -m pipeline.build
+      - name: Early warning
+        run: python -m analysis.early_warning
+      - name: Staffing forecast
+        run: python -m analysis.staffing_forecast
+      - name: Tests
+        run: pytest -q
+      - name: Dashboard data is up to date
+        run: |
+          python -m pipeline.export
+          git diff --exit-code app/data

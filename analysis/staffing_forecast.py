@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 from psycopg2.extras import execute_values
 
+from pipeline.evaluation import save_evaluation
 from pipeline.db import get_connection, read_df
 
 HORIZON = 8
@@ -69,9 +70,12 @@ def backtest(df):
 
 def evaluate(bt):
     methods = ["last_week", "naive", "trailing8"]
+    results = []
     print("Mean absolute error, people per day per shop (all origins, horizons 1-8):")
     for m in methods:
-        print(f"  {m:<10} {np.mean(np.abs(bt[m] - bt.actual)):6.1f}")
+        mae = np.mean(np.abs(bt[m] - bt.actual))
+        results.append((m, "mae", round(mae, 2)))
+        print(f"  {m:<10} {mae:6.1f}")
     print("\nBy horizon (weeks ahead):  " + "  ".join(f"{h:>5}" for h in range(1, HORIZON + 1)))
     for m in methods:
         by_h = bt.groupby("horizon").apply(lambda g: np.mean(np.abs(g[m] - g.actual)), include_groups=False)
@@ -82,8 +86,12 @@ def evaluate(bt):
     for m in methods:
         flagged = bt[m] < bt.required
         hits = (flagged & short_actual).sum()
+        false_alarms = (flagged & ~short_actual).sum()
+        results += [(m, "understaffed_caught", hits), (m, "understaffed_total", short_actual.sum()),
+                    (m, "false_alarms", false_alarms)]
         print(f"  {m:<10} caught {hits}/{short_actual.sum()} ({hits / short_actual.sum():.0%}), "
-              f"false alarms {(flagged & ~short_actual).sum()}")
+              f"false alarms {false_alarms}")
+    return results
 
 
 def save(conn, bt):
@@ -106,7 +114,7 @@ def main():
     conn = get_connection()
     try:
         bt = backtest(load_weekly(conn))
-        evaluate(bt)
+        save_evaluation(conn, "staffing_forecast", evaluate(bt))
         save(conn, bt)
     finally:
         conn.close()

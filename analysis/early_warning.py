@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 from psycopg2.extras import execute_values
 
+from pipeline.evaluation import save_evaluation
 from pipeline.db import get_connection, read_df
 
 NAIVE_THRESHOLD = 0.10
@@ -71,7 +72,8 @@ def score(name, alerts, truth, checkable):
     false_alarms = len(alerts) - len(found)
     print(f"{name:<10} alerts {len(alerts):>3}  planted spikes found {len(found)}/{len(truth_in_scope)}  "
           f"false alarms {false_alarms}")
-    return found
+    return [(name, "alerts", len(alerts)), (name, "spikes_found", len(found)),
+            (name, "spikes_planted", len(truth_in_scope)), (name, "false_alarms", false_alarms)]
 
 
 def main():
@@ -89,9 +91,10 @@ def main():
 
         print(f"Checked {len(checkable):,} shop/shift weeks against {len(truth)} planted spikes")
         print(f"Overdispersion factor estimated from the data: {df.attrs['dispersion']:.2f}\n")
-        score("naive", naive, truth, checkable)
-        score("adjusted", adjusted, truth, checkable)
-        score("corrected", corrected, truth, checkable)
+        results = (score("naive", naive, truth, checkable)
+                   + score("adjusted", adjusted, truth, checkable)
+                   + score("corrected", corrected, truth, checkable)
+                   + [("corrected", "overdispersion", round(df.attrs["dispersion"], 3))])
         missed = sorted(truth - corrected)
         if missed:
             print("\nMissed by the corrected method:", missed)
@@ -106,6 +109,7 @@ def main():
                 execute_values(cur, "INSERT INTO marts.absence_alerts VALUES %s",
                                [(r.week_start, r.shop, r.shift, round(r.rate, 4), round(r.expected, 4),
                                  round(r.z_corrected, 2)) for r in alerts_df.itertuples()])
+        save_evaluation(conn, "early_warning", results)
         print(f"\nWrote {len(alerts_df)} alerts to marts.absence_alerts")
     finally:
         conn.close()

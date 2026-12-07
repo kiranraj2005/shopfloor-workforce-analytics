@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from pipeline.db import get_connection
+from pipeline.evaluation import save_evaluation
 
 SQL_FILES = ["sql/10_staging.sql", "sql/20_marts.sql"]
 TRUTH = Path("data/raw/ground_truth.json")
@@ -51,15 +52,19 @@ def reconcile(cur):
 
     print(f"\n{'Planted error':<30}{'planted':>9}{'found':>8}")
     ok = True
+    rows = []
     for name, n_planted in planted.items():
         n_found = found.get(name, 0)
         mark = "OK" if n_found == n_planted else "MISMATCH"
         ok &= n_found == n_planted
         print(f"{name:<30}{n_planted:>9,}{n_found:>8,}  {mark}")
+        rows += [(name, "planted", n_planted), (name, "found", n_found)]
     print(f"\nMissing shift codes: {filled} filled from HR master data, "
           f"{kept_other_copy} covered by a duplicate copy that still had its code, {quarantined} quarantined")
-    print(f"Clean attendance rows: {q('SELECT COUNT(*) FROM staging.attendance'):,}")
-    return ok
+    clean = q("SELECT COUNT(*) FROM staging.attendance")
+    rows += [("raw_rows", "count", q("SELECT COUNT(*) FROM raw.attendance")), ("clean_rows", "count", clean)]
+    print(f"Clean attendance rows: {clean:,}")
+    return ok, rows
 
 
 def main():
@@ -68,7 +73,8 @@ def main():
         with conn:
             with conn.cursor() as cur:
                 build(cur)
-                ok = reconcile(cur)
+                ok, rows = reconcile(cur)
+        save_evaluation(conn, "data_quality", rows)
     finally:
         conn.close()
     if not ok:
